@@ -63,6 +63,10 @@ def _find_binary(name: str) -> str:
 ORDER = 2  # 10-node tetrahedra (C3D10): 4-node ones are too stiff to resolve stress (C4)
 REFINE = 0.7  # the convergence mesh is this much finer
 CONVERGED = 0.15  # the two meshes must agree this closely
+# A stress this small next to its limit needn't converge (owner, 2026-12-07: LC4's 0.06 MPa against
+# 15 changed 23 % between meshes). Its deflection still must.
+TINY_STRESS = 0.10
+_TINY_NOTE = f"; stress under {100 * TINY_STRESS:.0f}% of its limit needn't converge"
 # Stress is judged at this percentile of the integration points clear of loads and supports:
 # the model's sharp inside corners are true stress singularities, so the maximum never converges
 STRESS_PERCENTILE = 0.99
@@ -126,14 +130,16 @@ def solve_calculix(
     loads: list[tuple[Callable[[float, float, float], bool], tuple[float, float, float]]],
     out_dir: str | None = None,
     roller_pred: Callable[[float, float, float], bool] | None = None,
+    y_stop_pred: Callable[[float, float, float], bool] | None = None,
     watch_pred: Callable[[float, float, float], bool] | None = None,
 ) -> dict[str, object]:
     """Mesh `shape` with Gmsh (C3D10), solve linear statics with CalculiX, return metrics.
 
     `fix_pred` nodes are held in all directions; `roller_pred` nodes only vertically (a part
-    resting on a surface). `max_vm_mpa` is the `STRESS_PERCENTILE` von Mises stress away from
-    the loaded and held nodes (within `2 x clmax` of them a point load or a clamp makes a spike
-    that grows as the mesh is refined); `peak_vm_mpa` is the raw peak, for information.
+    resting on a surface); `y_stop_pred` nodes only in Y (a face registered against a stop).
+    `max_vm_mpa` is the `STRESS_PERCENTILE` von Mises stress away from the loaded and held nodes
+    (within `2 x clmax` of them a point load or a clamp makes a spike that grows as the mesh is
+    refined); `peak_vm_mpa` is the raw peak, for information.
     `watch_uz_mm` is the largest downward movement of the `watch_pred` nodes (a stop face whose
     give matters on its own, not just the part's largest movement anywhere).
     """
@@ -152,6 +158,9 @@ def solve_calculix(
             # elements ("nonpositive jacobian" in CalculiX)
             gmsh_bin, step_f, "-3", "-optimize_netgen", "-order", str(ORDER),
             "-setnumber", "Mesh.SecondOrderLinear", "1",
+            # Delaunay surfaces: the default Frontal-Delaunay crossed its own boundary mesh on
+            # lower_tub after 2ee2255 ("segment-facet intersection", gmsh 4.15.2), so LC4 failed
+            "-setnumber", "Mesh.Algorithm", "5",
             "-clmin", str(clmin), "-clmax", str(clmax),
             "-format", "inp", "-o", inp_mesh, "-v", "1",
         ]  # fmt: skip
@@ -166,7 +175,12 @@ def solve_calculix(
             if roller_pred
             else []
         )
-        held = set(fix_nodes) | set(roll_nodes)
+        y_stop_nodes = (
+            [n for n, xyz in nodes.items() if y_stop_pred(*xyz) and n not in set(fix_nodes)]
+            if y_stop_pred
+            else []
+        )
+        held = set(fix_nodes) | set(roll_nodes) | set(y_stop_nodes)
 
         job_inp = os.path.join(work_dir, "job.inp")
         load_nodes: list[int] = []
@@ -179,7 +193,11 @@ def solve_calculix(
                 ns = el[1:]
                 out.write(f"{idx}, " + ", ".join(str(n) for n in ns[:7]) + ",\n")
                 out.write(", ".join(str(n) for n in ns[7:]) + "\n")
-            for set_name, members in (("Nfix", fix_nodes), ("Nroll", roll_nodes)):
+            for set_name, members in (
+                ("Nfix", fix_nodes),
+                ("Nroll", roll_nodes),
+                ("Nystop", y_stop_nodes),
+            ):
                 if members:
                     out.write(f"*NSET, NSET={set_name}\n")
                     for k in range(0, len(members), 10):
@@ -189,6 +207,8 @@ def solve_calculix(
             out.write("*STEP\n*STATIC\n*BOUNDARY\nNfix, 1, 3, 0.0\n")
             if roll_nodes:
                 out.write("Nroll, 3, 3, 0.0\n")
+            if y_stop_nodes:
+                out.write("Nystop, 2, 2, 0.0\n")
             out.write("*CLOAD\n")
             for load_pred, (fx, fy, fz) in loads:
                 lnodes = [n for n, xyz in nodes.items() if load_pred(*xyz) and n not in held]
@@ -279,7 +299,11 @@ def solve_converged(name: str, shape: cq.Shape, clmin: float, clmax: float, **kw
 
 def _row(label: str, r: dict, vm_limit: float, u_limit: float) -> tuple[str, bool, str]:
     vm, u = float(r["max_vm_mpa"]), float(r["max_u_mm"])
-    ok = vm <= vm_limit and u <= u_limit and bool(r["converged"])
+    tiny = vm < TINY_STRESS * vm_limit
+    converged = float(r["max_u_mm_change"]) <= CONVERGED and (
+        float(r["max_vm_mpa_change"]) <= CONVERGED or tiny
+    )
+    ok = vm <= vm_limit and u <= u_limit and converged
     return (
         label,
         ok,
@@ -289,7 +313,7 @@ def _row(label: str, r: dict, vm_limit: float, u_limit: float) -> tuple[str, boo
         f"{u_limit:.3f}) at ({', '.join(f'{c:.1f}' for c in r['max_u_at'])}), "
         f"{r['load_nodes']} loaded nodes; mesh x{REFINE} changes them "
         f"{100 * r['max_vm_mpa_change']:.0f}% / {100 * r['max_u_mm_change']:.0f}% "
-        f"(max {100 * CONVERGED:.0f}%)",
+        f"(max {100 * CONVERGED:.0f}%{_TINY_NOTE if tiny else ''})",
     )
 
 
@@ -335,8 +359,10 @@ def check_all(out_dir: str | None = None) -> list[tuple[str, bool, str]]:
     """Run all 4 Gmsh + CalculiX 3D FEM load cases (C3D10, mesh-converged) as gate rows."""
     rows: list[tuple[str, bool, str]] = []
 
-    # 1. LC1: usb_retainer_bracket (clamped by the outer M2.5 screw at X=-43.80 and seated on the
-    #    carrier's 3 USB divider walls at Z=11.60) under a 50 N mash on the button stop,
+    # 1. LC1: usb_retainer_bracket (clamped by the outer M2.5 screw at X=-43.80, seated on the
+    #    3 USB divider walls' shelves at Z=11.60, and registered forward against the tub's
+    #    shoulders, Y=-36.70 up to Z=12.94: a stop in -Y only, not glue; MANUFACTURING section 4
+    #    screws it, with no glue, since 2ee2255) under a 50 N mash on the button stop,
     #    15 N sideways on the guide pole and a 15 N USB-A pry under the top bridge. The stop
     #    shelf's own give is graded against the switch margin (Gemini review #5): the part's
     #    largest movement is the pole tip, which says nothing about how far the button goes.
@@ -348,8 +374,9 @@ def check_all(out_dir: str | None = None) -> list[tuple[str, bool, str]]:
         usb_retainer_bracket.get_shape(),
         clmin=0.45,
         clmax=1.10,
-        fix_pred=lambda x, y, z: (x <= -39.50 and z <= 10.60) or (y <= -36.50 and z <= 13.00),
+        fix_pred=lambda x, y, z: x <= -39.50 and z <= 10.60,
         roller_pred=lambda x, y, z: z <= 11.75,
+        y_stop_pred=lambda x, y, z: y <= -36.50 and z <= 13.00,
         watch_pred=on_stop_shelf,
         loads=[
             (on_stop_shelf, (0.0, 0.0, -50.0)),

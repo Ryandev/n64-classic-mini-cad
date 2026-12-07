@@ -156,6 +156,18 @@ Also re-run `../frontend/run check` from the repo root before finishing so repo-
   over a `0.85 mm` floor), and `J02_SEAT` probes `4.0 mm` deep and checks the `M2.5 x 6` screw
   tip's clearance, red-confirmed in `gate_selftest.py`.
 
+## Lessons (FEM, 2026-12-07)
+
+- **A check outside the gate rots unseen.** `./run fem` crashed from 2026-11-19 to 2026-12-07:
+  Gmsh's default surface mesher crossed its own mesh on the new `lower_tub`, and it raised before
+  printing any case. So nobody saw that the 2026-11-17 oblong pole (`SLEEVE_CLEAR` 0.15 mm) flexes
+  0.36 mm under LC1's sideways load. Rerun `./run fem` after any change to a part it loads until
+  it joins the gate.
+- **A support is what holds the part now, not when the model was written.** LC1 held the
+  bracket's front face rigidly as a glue joint; since `2ee2255` the bracket is screwed with no
+  glue, and that face only stops it moving forward. Read a load case's supports against
+  `notes/MANUFACTURING.md` when the assembly changes (`y_stop_pred` holds a face in Y only).
+
 ## Lessons (button guide and door hinge, 2026-11-17)
 
 - **Sweep a proposed fix on the real parts before recommending it.** The review said moving the

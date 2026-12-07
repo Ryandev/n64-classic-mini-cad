@@ -2,13 +2,14 @@
 
 Printed flat on its rear `+Y` face (`PRINT_NORMAL = (0, 1, 0)`, PLA-interface support under the
 guide pole, `2` identical instances per console — Right `P3+P4 / Reset` is a `180 deg` Z-rotation
-of Left `P1+P2 / Power`) and glued onto the `Z = 11.55 mm` shelves of `lower_tub`'s 3 vertical USB-A
-cradle walls after the 4 `TE Connectivity 292303-7` USB-A receptacles are dropped in from `+Z`:
+of Left `P1+P2 / Power`), seated on the `Z = 11.55 mm` shelves of `lower_tub`'s 3 vertical USB-A
+cradle walls and screwed at its outer foot (no glue; `notes/MANUFACTURING.md` section 4), after
+the 4 `TE Connectivity 292303-7` USB-A receptacles are dropped in from `+Z`:
   - Solves physical assembly: the 4 USB-A receptacles (`Z = 17.45 mm` front EMI flange at
     `Y = -41.70 mm` and `Z = 6.08 mm` downward retention legs at `Y = -32.22 .. -30.00 mm`) drop
     straight down from `+Z` into `lower_tub` first; then each `usb_retainer_bracket` drops down over
     the pair of USB-A shells, registers forward against `lower_tub`'s `Z = 12.94 mm` shoulders at
-    `Y = -36.70 mm` (`0.10 mm` clearance), and glues onto the 3 `Z = 11.55 mm` wall shelves
+    `Y = -36.70 mm` (`0.10 mm` clearance), and rests on the 3 `Z = 11.55 mm` wall shelves
   - Positive `+Z` USB-A lock: `31.60 x 8.80 x 1.60 mm` bridge (`Y = -36.60 .. -27.80 mm`,
     `Z = 16.85 .. 18.45 mm`) clamps across the `Z = 16.70 mm` top face of all 4 USB-A receptacles
     with `0.15 mm` clearance
