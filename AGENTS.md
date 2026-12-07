@@ -146,6 +146,16 @@ Also re-run `../frontend/run check` from the repo root before finishing so repo-
   (`part/shared/n64_text._local_glyphs`). CI never has `cad/local/`, so released files are
   public by construction. Look at every picture before committing it.
 
+## Lessons (front carrier bosses, 2026-11-19)
+
+- **A seat probe must reach as deep as the part it seats.** The front carrier floor bosses had a
+  `3.20 mm` blind bore (`Z = 1.60 .. 4.80 mm`) for a `4.00 mm` Ruthex `RX-M2.5x4.0` insert, but
+  `J02_SEAT` only probed `1.5 mm` deep, so it passed. Cutting the bore down to `Z = 0.70 mm` then
+  left a `0.70 mm` floor under it, below the `0.80 mm` minimum, which `NECK lower_tub` caught. Now
+  `FRONT_SUBASM_BOSS_TOP_Z = 5.00 mm` and `FRONT_SUBASM_BOSS_BORE_Z0 = 0.85 mm` (a `4.15 mm` bore
+  over a `0.85 mm` floor), and `J02_SEAT` probes `4.0 mm` deep and checks the `M2.5 x 6` screw
+  tip's clearance, red-confirmed in `gate_selftest.py`.
+
 ## Lessons (button guide and door hinge, 2026-11-17)
 
 - **Sweep a proposed fix on the real parts before recommending it.** The review said moving the
