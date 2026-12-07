@@ -7,7 +7,7 @@ tall through-hole connector headers so the inverted board fits inside the `33.5 
   - `usb2_dual_stack` (dual stacked USB 2.0 Type-A tower)
   - `rj45_ethernet_tower` (2.5GbE RJ45 + transformer MagJack tower, relocated to rear bay)
   - `poe_4pin_header` (4-pin PoE header)
-  - `fan_2pin_header` (tall vertical 2-pin fan header)
+  - `pwr_in_2pin_header` (J10 `PWR-IN`, the 2-pin 2.54 mm 12 V DC input header)
   - `gpio_40pin_header` (40-pin 2.54 mm GPIO header)
 
 Exposes:
@@ -58,9 +58,12 @@ DEVIATIONS = {
         "volume_mm3": 65.37,
         "tolerance_mm3": 0.5,
     },
-    "fan_2pin_header": {
+    # J10 PWR-IN on Radxa's top placement map, not the fan header: once called
+    # `fan_2pin_header`, which had the fan wired to its pads. The fan's header is CPU_FAN1
+    # (2-pin 1.25 mm, on the CPU side), which stays; `subassembly/fan_lead_check.py`.
+    "pwr_in_2pin_header": {
         "kind": "removed",
-        "why": "Desolder tall vertical 2-pin fan header (wire soldered directly to pads)",
+        "why": "Desolder J10 PWR-IN, the unused 12 V input (USB-C powers it; pins hit the floor)",
         "bbox": (-26.30, -27.30, -2.20, -20.60, -24.20, 7.80),
         "volume_mm3": 32.69,
         "tolerance_mm3": 0.5,

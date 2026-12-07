@@ -76,7 +76,7 @@ standby light.
      both faces, run 2-part epoxy round the duct's ledge, press the plate onto the ledge and let it
      cure. The bead all round seals the plenum, so the fan's air goes through the heat sink.
    - Lower the printed `cooling_duct` over it (cover onto the pin tips, skirts either side) and stick the `0.5 mm` silicone pad on the cover above the die.
-   - Seat the `Sunon MF30060V2` on the duct (label down, blowing into the plenum) and plug it into the X4's 2-pin fan header.
+   - Seat the `Sunon MF30060V2` on the duct (label down, blowing into the plenum) and plug its lead into the X4's fan header `CPU_FAN1` (2-pin 1.25 mm, on the board's CPU side beside the RTC header, mouth at the board's +X edge). Leave `J10 PWR-IN` (the 2-pin 2.54 mm header on the HDMI edge) desoldered: it is the unused 12 V input, not the fan header.
    - Set `cooling_hood` on the fan rim and the duct, and run `1 mm` foam tape along the hood's wall tops.
    - Stick a `3M Bumpon SJ5012` over each corner screw counterbore on the underside.
 6. **Seat `POWER` & `RESET` Buttons on Oblong Guide Poles:**

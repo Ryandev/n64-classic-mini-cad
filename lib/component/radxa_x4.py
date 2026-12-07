@@ -41,7 +41,7 @@ STRIPPED_HEADERS: dict[str, dict[str, object]] = {
         "bbox": (6.40, -17.38, 1.10, 11.48, -12.30, 10.60),
         "volume_mm3": 68.07,
     },
-    "fan_2pin_header": {
+    "pwr_in_2pin_header": {  # J10 PWR-IN (12 V input), not the fan header
         "step_solid_idx": 357,
         "bbox": (-36.01, 27.95, 1.10, -30.93, 30.49, 10.60),
         "volume_mm3": 34.04,

@@ -550,6 +550,23 @@ MUTATIONS = [
         "DUCT_COVER_T = 1.6",
         "CLAMP",
     ),
+    # The fan header (REQ-04): CPU_FAN1 desoldered like J10, and a switch connector lifted off
+    # the tub floor into the fan plug's path
+    (
+        "fan_lead_check",
+        "variant/radxa_x4.py",
+        "DEVIATIONS = {",
+        'DEVIATIONS = {\n    "cpu_fan1": {"kind": "removed", "why": "planted", '
+        '"bbox": (37.0, -4.8, -5.5, 42.7, 3.1, -1.0), "volume_mm3": 0.0, "tolerance_mm3": 0.5},',
+        "FAN_HDR",
+    ),
+    (
+        "fan_lead_check",
+        "subassembly/front_panel_mech.py",
+        "cq.Vector(cx2 - 2.25, y0, 2.10)",
+        "cq.Vector(cx2 - 2.25, y0, 8.00)",
+        "FAN_PLUG",
+    ),
 ]
 
 
