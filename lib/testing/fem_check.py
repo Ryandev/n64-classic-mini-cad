@@ -132,14 +132,15 @@ def solve_calculix(
     roller_pred: Callable[[float, float, float], bool] | None = None,
     y_stop_pred: Callable[[float, float, float], bool] | None = None,
     watch_pred: Callable[[float, float, float], bool] | None = None,
+    clear_mm: float | None = None,
 ) -> dict[str, object]:
     """Mesh `shape` with Gmsh (C3D10), solve linear statics with CalculiX, return metrics.
 
     `fix_pred` nodes are held in all directions; `roller_pred` nodes only vertically (a part
     resting on a surface); `y_stop_pred` nodes only in Y (a face registered against a stop).
     `max_vm_mpa` is the `STRESS_PERCENTILE` von Mises stress away from the loaded and held nodes
-    (within `2 x clmax` of them a point load or a clamp makes a spike that grows as the mesh is
-    refined); `peak_vm_mpa` is the raw peak, for information.
+    (within `clear_mm`, by default `2 x clmax`, of them a point load or a clamp makes a spike that
+    grows as the mesh is refined); `peak_vm_mpa` is the raw peak, for information.
     `watch_uz_mm` is the largest downward movement of the `watch_pred` nodes (a stop face whose
     give matters on its own, not just the part's largest movement anywhere).
     """
@@ -224,7 +225,9 @@ def solve_calculix(
 
         subprocess.run([ccx_bin, "job"], cwd=work_dir, check=True, capture_output=True, text=True)
 
-        near_bc = _near_any([nodes[n] for n in (*held, *load_nodes)], 2.0 * clmax)
+        near_bc = _near_any(
+            [nodes[n] for n in (*held, *load_nodes)], clear_mm if clear_mm else 2.0 * clmax
+        )
         centroid = {
             idx: tuple(sum(nodes[n][k] for n in el[1:5]) / 4.0 for k in range(3))
             for idx, el in enumerate(elems, 1)
@@ -287,7 +290,13 @@ def solve_calculix(
 
 
 def solve_converged(name: str, shape: cq.Shape, clmin: float, clmax: float, **kw) -> dict:
-    """Solve on the given mesh and on one `REFINE` x finer; report the fine one and the change."""
+    """Solve on the given mesh and on one `REFINE` x finer; report the fine one and the change.
+
+    Both judge stress clear of the same zone round the loads and supports (the coarse mesh's): a
+    zone that shrank with the mesh let the fine one count the spikes it had just uncovered (LC1's
+    stop-block corners, 2026-12-08), so the two compared different parts of the part.
+    """
+    kw.setdefault("clear_mm", 2.0 * clmax)
     coarse = solve_calculix(name, shape, clmin, clmax, **kw)
     fine = solve_calculix(f"{name}_fine", shape, clmin * REFINE, clmax * REFINE, **kw)
     for key in ("max_vm_mpa", "max_u_mm"):

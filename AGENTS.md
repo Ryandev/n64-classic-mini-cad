@@ -167,6 +167,14 @@ Also re-run `../frontend/run check` from the repo root before finishing so repo-
   bracket's front face rigidly as a glue joint; since `2ee2255` the bracket is screwed with no
   glue, and that face only stops it moving forward. Read a load case's supports against
   `notes/MANUFACTURING.md` when the assembly changes (`y_stop_pred` holds a face in Y only).
+- **Compare two meshes over the same region.** The stress was judged clear of `2 x clmax` round
+  the loads and supports, so the finer mesh's zone was smaller and took in the corner spikes
+  beside LC1's pressed stop: a 20 % "non-convergence" that was really a different sample. Both
+  meshes now use the coarse mesh's zone (`clear_mm`); LC1 changes 4 %. Before blaming the part's
+  geometry for a mesh change, map where the top 1 % sits on each mesh.
+- **A load is what the user can actually apply.** LC1 put 15 N sideways on the guide pole, but
+  the shell's channel guides the button: a press tilted 10 deg leaves the pole only its share
+  (`pole_share`, about half of the sideways part). Derive a load from how the part is driven.
 
 ## Lessons (button guide and door hinge, 2026-11-17)
 
