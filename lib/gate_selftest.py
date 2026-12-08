@@ -567,6 +567,15 @@ MUTATIONS = [
         "cq.Vector(cx2 - 2.25, y0, 8.00)",
         "FAN_PLUG",
     ),
+    # A slot's edge counted as a hold, as the face-by-face check did (E #7): vent slots would
+    # cut a wide ceiling into "bridges" between them
+    (
+        "print_outcome_check",
+        "process/printable.py",
+        "h = rotate(hold, -angle, origin=c)",
+        "h = rotate(hold.union(region.boundary), -angle, origin=c)",
+        "PRINT_RULE a 20 mm ceiling cut",
+    ),
     # The FEM (REQ-12, 2026-12-08): the USB bracket's bridge half as thick, so the guide pole
     # leans past its sleeve's play; and loads far past what each other part was sized for
     (

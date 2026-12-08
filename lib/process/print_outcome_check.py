@@ -75,6 +75,20 @@ def _long_bar_with_pin() -> cq.Shape:
     return bar.fuse(pin)
 
 
+def _slotted_ceiling(gap: float, slots: int) -> cq.Shape:
+    """Two 1.6 mm walls `gap` apart, 30 mm long and 6 mm tall, roofed by a 1.2 mm ceiling, with
+    `slots` 1 mm vent slots along the walls cutting it into 3 mm strips."""
+    wall = 1.6
+    part = cq.Solid.makeBox(30.0, wall, 6.0).fuse(
+        cq.Solid.makeBox(30.0, wall, 6.0, cq.Vector(0.0, gap + wall, 0.0)),
+        cq.Solid.makeBox(30.0, gap + 2.0 * wall, 1.2, cq.Vector(0.0, 0.0, 6.0)),
+    )
+    for k in range(slots):
+        slot = cq.Vector(3.0, wall + 3.0 + 4.0 * k, 6.0)
+        part = part.cut(cq.Solid.makeBox(24.0, 1.0, 1.2, slot))
+    return part
+
+
 # Shapes whose answer is known from how FDM works (lower rung than the print: the author's own
 # picks), one per kind of overhang, so each branch of the rule can fail on its own.
 RULES = (
@@ -84,6 +98,14 @@ RULES = (
     (
         "a pin 60 mm along a 130 mm part is seen (the whole width is sliced)",
         _long_bar_with_pin(),
+        False,
+    ),
+    ("an 8 mm ceiling between two walls bridges", _slotted_ceiling(8.0, 0), True),
+    # A slot's edge has nothing under it: a 20 mm ceiling cut into 3 mm strips by vent slots is
+    # still 20 mm of bridge. The face-by-face check passed it as narrow strips (E #7, 2026-11-14).
+    (
+        "a 20 mm ceiling cut into 3 mm strips by slots needs support",
+        _slotted_ceiling(20.0, 4),
         False,
     ),
 )

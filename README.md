@@ -4,7 +4,7 @@
 
 A 100% parametric **CadQuery (OpenCASCADE B-Rep)** enclosure reproducing the classic 64-bit console silhouette at **exact 50% linear scale (`130.0 x 99.9 x 33.5 mm`)**, engineered around an inverted **Radxa X4 (`Intel Processor N100`)** single-board computer, 4 front USB-A controller ports hidden behind magnetic hinged doors, tactile **`Omron SS-5GL`** microswitches under both **`POWER`** and **`RESET`** with coaxial anti-tilt guide poles, and a `Kingbright L-93WEGW` dual-colour front status LED.
 
-The case is checked by **239 gate rows** (`./run gate`, which needs the reference models listed under [External sources](#external-sources)): geometry, interference and printability, and 4 FEM load cases (`./run fem` runs those alone).
+The case is checked by **241 gate rows** (`./run gate`, which needs the reference models listed under [External sources](#external-sources)): geometry, interference and printability, and 4 FEM load cases (`./run fem` runs those alone).
 
 ---
 
@@ -106,9 +106,9 @@ rim and is screwed at its 4 corners.
 ## 🛠️ Building, Testing & Documentation
 
 ```bash
-./run all        # ruff lint + 239 gate rows (B-Rep, printability, FEM) + STEP/SVG/plate export + round-trip validation
+./run all        # ruff lint + 241 gate rows (B-Rep, printability, FEM) + STEP/SVG/plate export + round-trip validation
 ./run fem        # 4 Gmsh + CalculiX C3D10 load cases, each on two meshes (~4 min)
-./run selftest   # run 77 planted mutations to prove every gate row can fail
+./run selftest   # run 78 planted mutations to prove every gate row can fail
 ./run bom        # regenerate notes/BOM_COMPLETE.md from parametric subassemblies
 ```
 
