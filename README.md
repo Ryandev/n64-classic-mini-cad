@@ -41,7 +41,7 @@ so they run on the maintainer's machine, not in CI.
 |---|---|
 | ![Front isometric](notes/screenshots/cad_front_iso.png) | ![Rear isometric](notes/screenshots/cad_rear_iso.png) |
 
-| Inside: the inverted Radxa X4, USB-A retainers and button guides | First-pass FEM (von Mises stress) on the USB retainer |
+| Inside: the inverted Radxa X4, USB-A retainers and button guides | FEM von Mises stress on the USB retainer (an early load case; current results in the FEM table below) |
 |---|---|
 | ![Internal cutaway](notes/screenshots/cad_internal_cutaway.png) | ![FEM von Mises stress](notes/screenshots/cad_fem_stress.png) |
 
