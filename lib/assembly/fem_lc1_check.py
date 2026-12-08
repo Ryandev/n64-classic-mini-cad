@@ -1,0 +1,22 @@
+"""FEM load case 1 in the gate: the USB-A retainer bracket under a hard button
+press and a USB-A pry.
+
+The model, its supports, loads and limits are `testing/fem_check.py` (`./run fem` runs all 4);
+each load case is its own check so the gate runs them side by side and caches each one.
+"""
+
+import os
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
+from testing import fem_check  # noqa: E402
+
+
+def check_all() -> list[tuple[str, bool, str]]:
+    """Row FEM_LC1 (`fem_check.lc1`)."""
+    return [fem_check.lc1()]
+
+
+if __name__ == "__main__":
+    sys.exit(fem_check.print_rows(check_all()))

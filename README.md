@@ -4,7 +4,7 @@
 
 A 100% parametric **CadQuery (OpenCASCADE B-Rep)** enclosure reproducing the classic 64-bit console silhouette at **exact 50% linear scale (`130.0 x 99.9 x 33.5 mm`)**, engineered around an inverted **Radxa X4 (`Intel Processor N100`)** single-board computer, 4 front USB-A controller ports hidden behind magnetic hinged doors, tactile **`Omron SS-5GL`** microswitches under both **`POWER`** and **`RESET`** with coaxial anti-tilt guide poles, and a `Kingbright L-93WEGW` dual-colour front status LED.
 
-The case is checked by **155 geometry, interference and printability gate rows** (`./run gate`, which needs the reference models listed under [External sources](#external-sources)) and a first-pass FEM run (`./run fem`, see the caveat below).
+The case is checked by **239 gate rows** (`./run gate`, which needs the reference models listed under [External sources](#external-sources)): geometry, interference and printability, and 4 FEM load cases (`./run fem` runs those alone).
 
 ---
 
@@ -74,7 +74,8 @@ true stress singularities whose maximum never converges. Supports follow the rea
 tub rests on its floor, held sideways only under the rubber feet; the shell rests on the tub's
 rim and is screwed at its 4 corners.
 
-> **Status (2026-12-08): all 4 pass; not yet in the gate.** Each flex limit is
+> **Status (2026-12-08): all 4 pass, and they're in the gate** (one check per load case,
+> `lib/assembly/fem_lc*_check.py`, run side by side and cached like the rest). Each flex limit is
 > set by what the part has to do (owner, C4: don't reinforce): the guide pole must not reach the
 > button sleeve (`SLEEVE_CLEAR`, 0.15 mm since the oblong poles), the button stop may give no more
 > than the switch's guaranteed over-travel margin (0.158 mm), the chimneys must keep the button's
@@ -105,9 +106,9 @@ rim and is screwed at its 4 corners.
 ## 🛠️ Building, Testing & Documentation
 
 ```bash
-./run all        # ruff lint + 231 B-Rep/printability gate rows + STEP/SVG/plate export + round-trip validation
+./run all        # ruff lint + 239 gate rows (B-Rep, printability, FEM) + STEP/SVG/plate export + round-trip validation
 ./run fem        # 4 Gmsh + CalculiX C3D10 load cases, each on two meshes (~4 min)
-./run selftest   # run 44 planted geometry mutations to prove every gate row can fail
+./run selftest   # run 77 planted mutations to prove every gate row can fail
 ./run bom        # regenerate notes/BOM_COMPLETE.md from parametric subassemblies
 ```
 

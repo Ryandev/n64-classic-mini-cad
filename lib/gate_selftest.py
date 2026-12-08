@@ -567,6 +567,18 @@ MUTATIONS = [
         "cq.Vector(cx2 - 2.25, y0, 8.00)",
         "FAN_PLUG",
     ),
+    # The FEM (REQ-12, 2026-12-08): the USB bracket's bridge half as thick, so the guide pole
+    # leans past its sleeve's play; and loads far past what each other part was sized for
+    (
+        "fem_lc1",
+        "part/usb_retainer_bracket.py",
+        "BRIDGE_Z1 = 18.45",
+        "BRIDGE_Z1 = 17.65",
+        "FEM_LC1",
+    ),
+    ("fem_lc2", "testing/fem_check.py", "(0.0, 40.0, 0.0)", "(0.0, 800.0, 0.0)", "FEM_LC2"),
+    ("fem_lc3", "testing/fem_check.py", "(0.0, 0.0, -100.0)", "(0.0, 0.0, -2000.0)", "FEM_LC3"),
+    ("fem_lc4", "testing/fem_check.py", "(0.0, -30.0, -60.0)", "(0.0, -30.0, -6000.0)", "FEM_LC4"),
 ]
 
 

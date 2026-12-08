@@ -161,8 +161,8 @@ Also re-run `../frontend/run check` from the repo root before finishing so repo-
 - **A check outside the gate rots unseen.** `./run fem` crashed from 2026-11-19 to 2026-12-07:
   Gmsh's default surface mesher crossed its own mesh on the new `lower_tub`, and it raised before
   printing any case. So nobody saw that the 2026-11-17 oblong pole (`SLEEVE_CLEAR` 0.15 mm) flexes
-  0.36 mm under LC1's sideways load. Rerun `./run fem` after any change to a part it loads until
-  it joins the gate.
+  0.36 mm under LC1's sideways load. It has been in the gate since 2026-12-08
+  (`lib/assembly/fem_lc*_check.py`, one check per load case).
 - **A support is what holds the part now, not when the model was written.** LC1 held the
   bracket's front face rigidly as a glue joint; since `2ee2255` the bracket is screwed with no
   glue, and that face only stops it moving forward. Read a load case's supports against

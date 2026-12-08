@@ -381,18 +381,19 @@ def pole_share() -> float:
     return (crown - channel) / (channel - D.SLEEVE_Z0)
 
 
-def check_all(out_dir: str | None = None) -> list[tuple[str, bool, str]]:
-    """Run all 4 Gmsh + CalculiX 3D FEM load cases (C3D10, mesh-converged) as gate rows."""
-    rows: list[tuple[str, bool, str]] = []
+Row = tuple[str, bool, str]
 
-    # 1. LC1: usb_retainer_bracket (clamped by the outer M2.5 screw at X=-43.80, seated on the
-    #    3 USB divider walls' shelves at Z=11.60, and registered forward against the tub's
-    #    shoulders, Y=-36.70 up to Z=12.94: a stop in -Y only, not glue; MANUFACTURING section 4
-    #    screws it, with no glue, since 2ee2255) under one hard press on the button (its vertical
-    #    part on the stop, the pole's share of its sideways part) and a 15 N USB-A pry under the top
-    #    bridge. The stop
-    #    shelf's own give is graded against the switch margin (Gemini review #5): the part's
-    #    largest movement is the pole tip, which says nothing about how far the button goes.
+
+def lc1(out_dir: str | None = None) -> Row:
+    """LC1: the USB-A retainer bracket under a hard button press and a USB-A pry."""
+
+    # The bracket is clamped by the outer M2.5 screw at X=-43.80, seated on the 3 USB divider
+    # walls' shelves at Z=11.60, and registered forward against the tub's shoulders (Y=-36.70 up to
+    # Z=12.94): a stop in -Y only, since MANUFACTURING section 4 screws it with no glue (2ee2255).
+    # The press's vertical part lands on the stop, the pole takes its share of the sideways part,
+    # and a 15 N USB-A pry pushes up under the top bridge. The stop shelf's own give is graded
+    # against the switch margin (Gemini review #5): the part's largest movement is the pole tip,
+    # which says nothing about how far the button goes.
     def on_stop_shelf(x: float, y: float, z: float) -> bool:
         return abs(z - D.SLEEVE_STOP_Z) <= 0.15 and -35.0 <= x <= -29.6
 
@@ -427,18 +428,18 @@ def check_all(out_dir: str | None = None) -> list[tuple[str, bool, str]]:
         POLE_FLEX_MAX,
     )
     stop1 = float(r1["watch_uz_mm"])
-    rows.append(
-        (
-            label1,
-            ok1 and stop1 <= STOP_FLEX_MAX,
-            f"{msg1}; stop shelf gives {stop1:.3f} mm (limit {STOP_FLEX_MAX:.3f}, the switch's "
-            "over-travel margin)",
-        )
+    return (
+        label1,
+        ok1 and stop1 <= STOP_FLEX_MAX,
+        f"{msg1}; stop shelf gives {stop1:.3f} mm (limit {STOP_FLEX_MAX:.3f}, the switch's "
+        "over-travel margin)",
     )
 
-    # 2. LC2: front_io_carrier_l bolted at its 3x M2.5 mounting ears (Z = 4.80 mm boss seats)
-    #    with only its front sill (y <= -43.80) resting on lower_tub's Z = 2.80 mm shelf.
-    tub = lower_tub.get_shape()
+
+def lc2(out_dir: str | None = None) -> Row:
+    """LC2: the front USB-A and switch carrier under plug, yank and button-stop loads."""
+    # Bolted at its 3x M2.5 mounting ears (Z = 4.80 mm boss seats), with only its front sill
+    # (y <= -43.80) resting on lower_tub's Z = 2.80 mm shelf.
     car_l = front_io_carrier_l.get_shape()
     mount_l = [(-mx, my) for mx, my in D.FRONT_SUBASM_MOUNT_PTS]
     r2 = solve_converged(
@@ -468,17 +469,18 @@ def check_all(out_dir: str | None = None) -> list[tuple[str, bool, str]]:
         ],
         out_dir=out_dir,
     )
-    rows.append(
-        _row(
-            "FEM_LC2   lower_tub USB-A cradle (40N insert, 30N yank) & 50N Omron rear stop",
-            r2,
-            20.0,
-            STOP_FLEX_MAX,
-        )
+    return _row(
+        "FEM_LC2   lower_tub USB-A cradle (40N insert, 30N yank) & 50N Omron rear stop",
+        r2,
+        20.0,
+        STOP_FLEX_MAX,
     )
 
-    # 3. LC3: the upper shell resting on the tub's rim (held vertically) and screwed at its four
-    #    corners (held fully; C4: holding the whole rim fully over-stiffened it), 100 N on the dome
+
+def lc3(out_dir: str | None = None) -> Row:
+    """LC3: the top shell under a 100 N crush on its dome; the button chimneys must stay round."""
+    # The upper shell resting on the tub's rim (held vertically) and screwed at its four
+    # corners (held fully; C4: holding the whole rim fully over-stiffened it), 100 N on the dome
     sh = upper_shell.get_shape()
     r3 = solve_converged(
         "LC3_UPPER_SHELL_DOME_100N",
@@ -502,18 +504,21 @@ def check_all(out_dir: str | None = None) -> list[tuple[str, bool, str]]:
         DOME_SAG_REPORT_ONLY,
     )
     uc3 = float(r3["max_chimney_xy_u_mm"])
-    rows.append(
-        (
-            label,
-            ok and uc3 <= CHIMNEY_FLEX_MAX,
-            f"{msg} (dome sag reported only: hood and fan not modelled); chimney XY {uc3:.3f} mm "
-            f"(limit {CHIMNEY_FLEX_MAX:.3f}, the button's sliding clearance)",
-        )
+    return (
+        label,
+        ok and uc3 <= CHIMNEY_FLEX_MAX,
+        f"{msg} (dome sag reported only: hood and fan not modelled); chimney XY {uc3:.3f} mm "
+        f"(limit {CHIMNEY_FLEX_MAX:.3f}, the button's sliding clearance)",
     )
 
-    # 4. LC4: the tub's rear half on its floor (held vertically), the cut face held, 30 N rear plug
-    #    push + 60 N screw preload on the 4 Radxa standoffs
-    tub_rear = tub.intersect(cq.Solid.makeBox(132.0, 63.0, 16.0, cq.Vector(-66.0, -12.0, -0.5)))
+
+def lc4(out_dir: str | None = None) -> Row:
+    """LC4: the tub's Radxa X4 standoffs under a rear plug push and the screws' preload."""
+    # The tub's rear half on its floor (held vertically), the cut face held, 30 N rear plug
+    # push + 60 N screw preload on the 4 Radxa standoffs
+    tub_rear = lower_tub.get_shape().intersect(
+        cq.Solid.makeBox(132.0, 63.0, 16.0, cq.Vector(-66.0, -12.0, -0.5))
+    )
     r4 = solve_converged(
         "LC4_RADXA_RJ45_STANDOFFS",
         tub_rear,
@@ -525,16 +530,28 @@ def check_all(out_dir: str | None = None) -> list[tuple[str, bool, str]]:
         loads=[(_on_a_standoff_top, (0.0, -30.0, -60.0))],
         out_dir=out_dir,
     )
-    rows.append(
-        _row(
-            "FEM_LC4   lower_tub 4x Radxa X4 standoffs (30N -Y plug push + 60N preload)",
-            r4,
-            15.0,
-            STANDOFF_FLEX_MAX,
-        )
+    return _row(
+        "FEM_LC4   lower_tub 4x Radxa X4 standoffs (30N -Y plug push + 60N preload)",
+        r4,
+        15.0,
+        STANDOFF_FLEX_MAX,
     )
 
-    return rows
+
+def check_all(out_dir: str | None = None) -> list[Row]:
+    """Run all 4 Gmsh + CalculiX 3D FEM load cases (C3D10, mesh-converged) as gate rows."""
+    return [lc(out_dir) for lc in (lc1, lc2, lc3, lc4)]
+
+
+def print_rows(rows: list[Row]) -> int:
+    """Print the rows as the gate reads them; 1 if any failed."""
+    failed = 0
+    for label, ok, msg in rows:
+        print(f"  {'PASS' if ok else 'FAIL'}  {label}")
+        print(f"        {msg}")
+        if not ok:
+            failed += 1
+    return 1 if failed else 0
 
 
 def main() -> int:
@@ -544,14 +561,9 @@ def main() -> int:
 
     print("=== 3D TETRAHEDRAL FEM STRUCTURAL ANALYSIS (Gmsh + CalculiX) ===\n")
     rows = check_all(out_dir=args.out_dir)
-    failed = 0
-    for label, ok, msg in rows:
-        print(f"  {'PASS' if ok else 'FAIL'}  {label}")
-        print(f"        {msg}")
-        if not ok:
-            failed += 1
-    print(f"\n{len(rows) - failed}/{len(rows)} FEM load cases passed")
-    return 1 if failed else 0
+    code = print_rows(rows)
+    print(f"\n{sum(ok for _, ok, _ in rows)}/{len(rows)} FEM load cases passed")
+    return code
 
 
 if __name__ == "__main__":
