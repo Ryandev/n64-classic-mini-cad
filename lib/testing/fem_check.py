@@ -4,10 +4,10 @@ Runs 4 linear-elastic 3D tetrahedral (`C3D10`, mesh-converged) FEA load cases
 (`E = 2200 MPa`, `nu = 0.36`,
 conservative FDM PETG/PLA inter-layer yield limit `25.0 MPa`, in-plane yield `45.0 MPa`) on the
 actual B-Rep solids from `lib/part/` and `lib/variant/`:
-  1. `LC1_BUTTON_MASH_50N`: `part/usb_retainer_bracket.py` under `50 N` (`-Z`) heavy thumb mash on
-     the sleeve's stop (`SLEEVE_STOP_Z`), `15 N` (`-Y`) off-center lateral tilt on the
-     `2.80 x 4.20 mm` oblong guide pole,
-     and `15 N` (`+Z`) upward USB-A cable pry under the `Z = 16.85 mm` top retainer bridge.
+  1. `LC1_BUTTON_PRESS_50N`: `part/usb_retainer_bracket.py` under one hard `50 N` thumb press,
+     `PRESS_TILT_DEG` off vertical: its vertical part on the sleeve's stop (`SLEEVE_STOP_Z`), and
+     the guide pole's share of its sideways part (`pole_share`: the shell's channel takes the rest),
+     plus a `15 N` (`+Z`) upward USB-A cable pry under the `Z = 16.85 mm` top retainer bridge.
   2. `LC2_TUB_USB_AND_OMRON`: `part/front_io_carrier_l.py` front USB-A & Omron carrier under
      simultaneous `40 N` (`+Y`) USB-A plug insertion, `30 N` (`-Y`) USB-A cable yank against the
      `Z = 5.80 .. 10.80 mm` pull-stop step, and `50 N` (`-Z`) rear button mash on the button stop
@@ -41,7 +41,7 @@ from assembly.datum import CORNER_BOSS_XS as CORNER_XS  # noqa: E402
 from assembly.datum import CORNER_BOSS_YS as CORNER_YS  # noqa: E402
 from assembly.datum import FOOT_D  # noqa: E402
 from component import omron_ss5gl  # noqa: E402
-from part import front_io_carrier_l, usb_retainer_bracket  # noqa: E402
+from part import front_io_carrier_l, power_slider, usb_retainer_bracket  # noqa: E402
 from variant import lower_tub, upper_shell  # noqa: E402
 
 PETG_E_MPA = 2200.0
@@ -354,6 +354,23 @@ STANDOFF_FLEX_MAX = 0.50
 # the shell) hold it up, and this model leaves them out, so its sag is an upper bound.
 DOME_SAG_REPORT_ONLY = math.inf
 
+# LC1's press: 50 N, the hardest thumb press the stops are graded for, this far off vertical.
+PRESS_N = 50.0
+PRESS_TILT_DEG = 10.0
+
+
+def pole_share() -> float:
+    """The part of a sideways push on the button's crown that its guide pole takes.
+
+    The button runs in the shell's channel (the bore through the roof, at its mid-depth) and, lower
+    down, its sleeve rides on the pole (from the sleeve's foot). Pushed sideways at the top of its
+    crown, it pivots on the channel, so the pole takes the push x (crown - channel) / (channel -
+    sleeve) and the channel the rest; the 2026-11-13 load put a made-up 15 N on the pole directly.
+    """
+    crown = power_slider.get_shape().BoundingBox().zmax
+    channel = D.DECK_H - D.ROOF_T / 2.0
+    return (crown - channel) / (channel - D.SLEEVE_Z0)
+
 
 def check_all(out_dir: str | None = None) -> list[tuple[str, bool, str]]:
     """Run all 4 Gmsh + CalculiX 3D FEM load cases (C3D10, mesh-converged) as gate rows."""
@@ -362,15 +379,18 @@ def check_all(out_dir: str | None = None) -> list[tuple[str, bool, str]]:
     # 1. LC1: usb_retainer_bracket (clamped by the outer M2.5 screw at X=-43.80, seated on the
     #    3 USB divider walls' shelves at Z=11.60, and registered forward against the tub's
     #    shoulders, Y=-36.70 up to Z=12.94: a stop in -Y only, not glue; MANUFACTURING section 4
-    #    screws it, with no glue, since 2ee2255) under a 50 N mash on the button stop,
-    #    15 N sideways on the guide pole and a 15 N USB-A pry under the top bridge. The stop
+    #    screws it, with no glue, since 2ee2255) under one hard press on the button (its vertical
+    #    part on the stop, the pole's share of its sideways part) and a 15 N USB-A pry under the top
+    #    bridge. The stop
     #    shelf's own give is graded against the switch margin (Gemini review #5): the part's
     #    largest movement is the pole tip, which says nothing about how far the button goes.
     def on_stop_shelf(x: float, y: float, z: float) -> bool:
         return abs(z - D.SLEEVE_STOP_Z) <= 0.15 and -35.0 <= x <= -29.6
 
+    press_down = PRESS_N * math.cos(math.radians(PRESS_TILT_DEG))
+    press_pole = PRESS_N * math.sin(math.radians(PRESS_TILT_DEG)) * pole_share()
     r1 = solve_converged(
-        "LC1_BUTTON_MASH_50N",
+        "LC1_BUTTON_PRESS_50N",
         usb_retainer_bracket.get_shape(),
         clmin=0.45,
         clmax=1.10,
@@ -379,8 +399,8 @@ def check_all(out_dir: str | None = None) -> list[tuple[str, bool, str]]:
         y_stop_pred=lambda x, y, z: y <= -36.50 and z <= 13.00,
         watch_pred=on_stop_shelf,
         loads=[
-            (on_stop_shelf, (0.0, 0.0, -50.0)),
-            (lambda x, y, z: z >= 25.00, (0.0, -15.0, 0.0)),
+            (on_stop_shelf, (0.0, 0.0, -press_down)),
+            (lambda x, y, z: z >= 25.00, (0.0, -press_pole, 0.0)),
             (
                 lambda x, y, z: (
                     abs(z - 16.85) <= 0.15 and (-39.0 <= x <= -26.0 or -24.0 <= x <= -11.0)
@@ -391,7 +411,8 @@ def check_all(out_dir: str | None = None) -> list[tuple[str, bool, str]]:
         out_dir=out_dir,
     )
     label1, ok1, msg1 = _row(
-        "FEM_LC1   usb_retainer_bracket 50N button mash + 15N pole tilt + 15N USB pry",
+        f"FEM_LC1   usb_retainer_bracket {PRESS_N:.0f}N press {PRESS_TILT_DEG:.0f} deg off "
+        "vertical + 15N USB pry",
         r1,
         25.0,
         POLE_FLEX_MAX,

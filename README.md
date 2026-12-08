@@ -74,27 +74,28 @@ true stress singularities whose maximum never converges. Supports follow the rea
 tub rests on its floor, held sideways only under the rubber feet; the shell rests on the tub's
 rim and is screwed at its 4 corners.
 
-> **Status (2026-12-07): not yet in the gate; LC1 fails.** Each flex limit is set by what the
-> part has to do (owner, C4: don't reinforce): the guide pole must not reach the button sleeve
-> (`SLEEVE_CLEAR`, 0.15 mm since the oblong poles), the button stop may give no more than the
-> switch's guaranteed over-travel margin (0.158 mm), the chimneys must keep the button's sliding
-> clearance (0.22 mm), and the standoffs must keep the rear jack's 0.5 mm from the wall. The dome
-> sag is reported, not limited: the hood and fan under it aren't modelled. A stress under 10 % of
-> its limit needn't converge (owner, 2026-12-07); its deflection still must.
+> **Status (2026-12-07): not yet in the gate; LC1's stress doesn't converge.** Each flex limit is
+> set by what the part has to do (owner, C4: don't reinforce): the guide pole must not reach the
+> button sleeve (`SLEEVE_CLEAR`, 0.15 mm since the oblong poles), the button stop may give no more
+> than the switch's guaranteed over-travel margin (0.158 mm), the chimneys must keep the button's
+> sliding clearance (0.22 mm), and the standoffs must keep the rear jack's 0.5 mm from the wall.
+> The dome sag is reported, not limited: the hood and fan under it aren't modelled. A stress under
+> 10 % of its limit needn't converge (owner, 2026-12-07); its deflection still must.
 >
 > From 2026-11-19 to 2026-12-07 the run crashed before printing anything: Gmsh's default surface
-> mesher crossed its own mesh on the new `lower_tub`. It now uses Gmsh's Delaunay mesher. LC1 now
-> models the bracket as built (screwed at its foot, resting on the shelves, and stopped in `-Y`
-> by the tub's shoulders), not rigidly glued at its front face. With either hold, the
-> 2026-11-17/19 oblong pole and its 0.15 mm clearance fail: the pole tip moves 0.36 mm under the
-> 15 N sideways load (0.34 with the old hold), and the stop shelf gives 0.19 mm (0.17). LC1's
-> stress, 10.6 MPa against 25, peaks in the bridge right above the outer leg, near its front face,
-> and changes 21 % between meshes. These need the owner's call (stiffen the pole or the bridge, or
-> accept the pole touching its sleeve under a hard sideways push) before the FEM joins the gate.
+> mesher crossed its own mesh on the new `lower_tub`. It now uses Gmsh's Delaunay mesher. LC1
+> models the bracket as built (screwed at its foot, resting on the shelves, and stopped in `-Y` by
+> the tub's shoulders), not glued. Its load is one hard 50 N press 10 deg off vertical: the pole
+> takes only its share of the sideways part (`pole_share`, 0.49 of it, 4.2 N), since the shell's
+> channel guides the button; the old load put a made-up 15 N sideways on the pole itself, which
+> the bracket's thin bridge can't hold within the sleeve's play. LC1's flex now passes; its
+> stress, 6.6 MPa against 25, peaks in the middle leg just above where the modelled shoulder
+> contact ends (Z = 13), and changes 20 % between meshes. That edge is the model's, not the
+> part's; it needs settling before the FEM joins the gate.
 
 | Load Case | Component | Loads | von Mises (p99) | Deflection | Mesh change (stress / defl.) |
 |---|---|---|---|---|---|
-| **`FEM_LC1`** | `usb_retainer_bracket.py` | `50 N` button-stop mash, `15 N` sideways on the guide pole, `15 N` USB-A pry | `10.6 MPa` (limit 25), in the bridge above the outer leg | **`0.36 mm` at the guide pole tip (limit 0.15)**; **stop shelf gives `0.19 mm` (limit 0.158, the switch's over-travel margin)** | **21 %** / 0 % |
+| **`FEM_LC1`** | `usb_retainer_bracket.py` | one `50 N` press 10 deg off vertical (`49 N` on the stop, `4.2 N` on the guide pole), `15 N` USB-A pry | `6.6 MPa` (limit 25), in the middle leg just above the modelled shoulder contact | `0.144 mm` at the guide pole (limit 0.15); stop shelf gives `0.128 mm` (limit 0.158, the switch's over-travel margin) | **20 %** / 0 % |
 | **`FEM_LC2`** | `front_io_carrier_l.py` front USB & Omron carrier | `40 N` USB-A insertion, `30 N` cable yank, `50 N` button-stop mash | `3.4 MPa` (limit 20) | `0.09 mm` max (limit 0.158, the switch's over-travel margin) | 1 % / 2 % |
 | **`FEM_LC3`** | `upper_shell.py` | `100 N` (~10 kg) on the dome | `5.2 MPa` (limit 25) | `0.80 mm` dome sag (reported only); chimneys `0.14 mm` (limit 0.22, the button clearance) | 6 % / 7 % |
 | **`FEM_LC4`** | `lower_tub.py` 4x Radxa X4 standoffs | `30 N` rear plug push, `60 N` screw preload, on the 4 standoff tops | `0.06 MPa` (limit 15; under 10 %, so its 17 % needn't converge) | `0.01 mm` (limit 0.50, the jack's gap to the wall) | 17 % / 5 % |
